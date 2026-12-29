@@ -1,0 +1,52 @@
+# Keeps Casks/diffgrove.rb at the newest stable release for the Mac. See docs/maintaining.md.
+name: Update cask
+
+on:
+  workflow_dispatch:
+  # Asked for every hour; GitHub starts scheduled runs far less often, so the release procedure also
+  # runs this by hand. Off the full hour, where the delay is the longest.
+  schedule:
+    - cron: "47 * * * *"
+
+permissions: {}
+
+concurrency:
+  group: update-cask
+  cancel-in-progress: false
+
+jobs:
+  update:
+    # A manual run may name any branch: only main may push to main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Test
+        run: python3 -B -m unittest discover -s tests
+      - name: Update
+        run: python3 -B scripts/update_cask.py
+      # The token reaches this step alone, through a credential helper that reads it from the
+      # environment: it is not written to the disk and is no argument of a program.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- Casks/diffgrove.rb; then
+            exit 0
+          fi
+          version="$(sed -n 's/^  version "\(.*\)"$/\1/p' Casks/diffgrove.rb)"
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "diffgrove ${version}" -- Casks/diffgrove.rb
+          # The single quotes are meant: the shell of the helper expands the token, not this one.
+          # shellcheck disable=SC2016
+          git -c credential.helper= \
+              -c 'credential.helper=!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f' \
+              push origin HEAD:main
