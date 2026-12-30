@@ -1,6 +1,6 @@
 cask "diffgrove" do
-  version "1.29.1,7048"
-  sha256 "e9b86f1a72b2d2531ad1d457993010f03113a2e79a3bbe073575bd976eac3b63"
+  version "1.29.2,7073"
+  sha256 "42b987f486ef02a915d79a04e2fd2d84e7c045ab58e69e6cdb0686a25d3b2bf5"
 
   url "https://diffgrove.dev/releases/#{version.csv.first}-#{version.csv.second}/Diffgrove_#{version.csv.first}-#{version.csv.second}_aarch64.dmg"
   name "Diffgrove"
